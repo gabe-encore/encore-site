@@ -58,14 +58,18 @@
       <p class="eyebrow">Meet with Encore</p>
       <h1>See who's coming to your city.</h1>
       <p class="lede">A short walkthrough with examples of companies traveling to your market, matched to your open dates, seeing firsthand how top venues fill their idle premium capacity.</p>
-      <div class="demo__alt">
-        <span class="eyebrow">Or pick a time now</span>
-        <p>Choose a slot on our calendar and skip the form.</p>
-        <a href="https://calendar.app.google/6KHFfEngVETtsaE66" data-calendar target="_blank" rel="noopener" class="btn btn-secondary"><svg class="i" aria-hidden="true"><use href="/assets/img/icons.svg#calendar-check"/></svg>Choose a time</a>
-      </div>
     </div>
 
     <div class="form-card">
+      <div class="pick-time">
+        <span class="badge badge--signal"><span class="badge__dot"></span>Fastest</span>
+        <h2 class="pick-time__title">Pick a time on our calendar</h2>
+        <p class="pick-time__sub">Choose a slot that works for you. We'll bring examples from your market.</p>
+        <a href="https://calendar.app.google/6KHFfEngVETtsaE66" data-calendar target="_blank" rel="noopener" class="btn btn-primary btn-lg btn-block"><svg class="i" aria-hidden="true"><use href="/assets/img/icons.svg#calendar-check"/></svg>Choose a time</a>
+      </div>
+
+      <div class="or-divider"><span>or leave your details and we'll reach out</span></div>
+
       <form class="form" data-demo-form novalidate>
         <label class="field">
           <span class="field__label">Name</span>
@@ -96,8 +100,9 @@
             <svg class="i i-16 field__chev" aria-hidden="true"><use href="/assets/img/icons.svg#chevron-down"/></svg>
           </span>
         </label>
-        <button type="submit" class="btn btn-primary btn-lg btn-block">Book a demo</button>
-        <p class="form__note">Opens an email to Encore with your details, then you can pick a time.</p>
+        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button type="submit" class="btn btn-secondary btn-lg btn-block">Send my details</button>
+        <p class="form__error" data-form-error role="alert" hidden></p>
       </form>
     </div>
   </main>

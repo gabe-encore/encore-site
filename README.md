@@ -40,10 +40,13 @@ host without extra rewrite rules.
   `data-app-path` and is built from it: Log in → `/start`, See availability →
   `/plan`.
 - **`CALENDAR_URL`**: the Google Calendar booking page for demos.
-- **`DEMO_TO`**: where demo requests are emailed. The Demo form opens the
-  visitor's email app with a drafted message (name, email, venue/team, role);
-  they still press Send. They then land on /thanks/, which offers the calendar
-  plus "Open email again" / "Copy details" fallbacks.
+- **`DEMO_ENDPOINT`**: where the Demo form posts. It's the `demoRequest`
+  function in the **Encore Book** Base44 app (production), which saves each
+  request to the admin-only `DemoRequest` table and emails gabe@book-encore.com.
+  It always points at production, even while `APP_URL` is on staging. On
+  success the visitor lands on /thanks/; on failure they see an error with the
+  email and calendar as fallbacks. The Demo page leads with "Choose a time"
+  (the calendar) and offers the form as the secondary option.
 
 ## Before launch
 

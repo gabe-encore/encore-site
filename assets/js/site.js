@@ -7,16 +7,12 @@
   // App links carry data-app-path (e.g. "/start", "/plan").
   var APP_URL = "https://app-staging.book-encore.com";
   var CALENDAR_URL = "https://calendar.app.google/6KHFfEngVETtsaE66";
-  var DEMO_TO = "gabe@book-encore.com";
-  var DEMO_KEY = "encore_demo_request";
+  // Demo requests are saved in the Encore Book app (DemoRequest table) and emailed to gabe@book-encore.com.
+  var DEMO_ENDPOINT = "https://app.book-encore.com/functions/demoRequest";
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-  var store = {
-    get: function (k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
-    set: function (k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  };
 
   $$("[data-app-path]").forEach(function (a) { a.href = APP_URL + a.getAttribute("data-app-path"); });
   $$("[data-calendar]").forEach(function (a) { a.href = CALENDAR_URL; });
@@ -204,7 +200,7 @@
     });
   });
 
-  // ---- Demo form → drafted email to Gabe, then the Thanks page -----------
+  // ---- Demo form → Encore Book (saved + emailed), then the Thanks page ----
   var form = $("[data-demo-form]");
   if (form) {
     var role = form.elements.role;
@@ -212,7 +208,8 @@
     role.addEventListener("change", syncRole);
     syncRole();
 
-    var tried = false;
+    var submitBtn = $("[type=submit]", form), errorEl = $("[data-form-error]", form);
+    var btnLabel = submitBtn.textContent, sending = false, tried = false;
     var rules = {
       name: function (v) { return v.trim() ? "" : "Add your name"; },
       email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? "" : "Add a valid work email"; },
@@ -229,49 +226,44 @@
       });
       return firstBad;
     };
+    var showError = function (msg) {
+      errorEl.innerHTML = "";
+      errorEl.appendChild(document.createTextNode(msg + " You can also email "));
+      var a = document.createElement("a"); a.href = "mailto:hello@book-encore.com"; a.textContent = "hello@book-encore.com";
+      errorEl.appendChild(a);
+      errorEl.appendChild(document.createTextNode(" or pick a time above."));
+      errorEl.hidden = false;
+    };
     form.addEventListener("input", function () { if (tried) validate(); });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (sending) return;
       tried = true;
+      errorEl.hidden = true;
       var bad = validate();
       if (bad) { bad.focus(); return; }
 
       var d = {};
       new FormData(form).forEach(function (v, k) { d[k] = String(v).trim(); });
-      var body = [
-        "Name: " + d.name,
-        "Work email: " + d.email,
-        "Venue or team: " + d.venue,
-        "Role: " + (d.role || "Not specified"),
-        "",
-        "Sent from book-encore.com/demo"
-      ].join("\r\n");
-      var mailto = "mailto:" + DEMO_TO + "?subject=" + encodeURIComponent("Demo request: " + d.venue) + "&body=" + encodeURIComponent(body);
-      store.set(DEMO_KEY, { mailto: mailto, text: "To: " + DEMO_TO + "\n" + body.replace(/\r\n/g, "\n") });
+      d.source = "book-encore.com/demo";
 
-      window.location.href = mailto;
-      setTimeout(function () { window.location.href = "/thanks/"; }, 600);
-    });
-  }
-
-  // ---- Thanks page fallbacks ---------------------------------------------
-  var fallback = $("[data-thanks-fallback]");
-  var req = store.get(DEMO_KEY);
-  if (fallback && req) {
-    fallback.hidden = false;
-    $("[data-mailto-again]", fallback).href = req.mailto;
-    var status = $("[data-copy-status]", fallback);
-    $("[data-copy]", fallback).addEventListener("click", function () {
-      var done = function () { status.textContent = "Copied. Paste it into an email to " + DEMO_TO + "."; };
-      var fail = function () { status.textContent = "Couldn't copy. Email " + DEMO_TO + " with your name, venue and role."; };
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(req.text).then(done, fail);
-      else {
-        var ta = document.createElement("textarea");
-        ta.value = req.text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); done(); } catch (err) { fail(); }
-        document.body.removeChild(ta);
-      }
+      sending = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Sending…";
+      fetch(DEMO_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            if (!r.ok) throw new Error(data.error || "Request failed");
+          });
+        })
+        .then(function () { window.location.href = "/thanks/"; })
+        .catch(function (err) {
+          sending = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = btnLabel;
+          var msg = err && err.message && err.message !== "Failed to fetch" ? err.message : "Something went wrong and your request wasn't sent";
+          showError(/[.!?]$/.test(msg) ? msg : msg + ".");
+        });
     });
   }
 })();
